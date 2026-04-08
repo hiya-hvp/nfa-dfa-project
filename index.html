@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NFA → DFA | Subset Construction</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/intro.css">
+</head>
+<body>
+
+  <canvas id="intro-canvas"></canvas>
+
+  <div class="intro-labels">
+
+    <!-- LEFT: NFA -->
+    <div class="intro-label label-nfa" id="label-nfa">
+      <span class="label-title">Non Deterministic Finite Automata</span>
+      <span class="label-desc">Multiple possible transitions<br>for the same input</span>
+    </div>
+
+    <!-- CENTER: Subset Construction -->
+    <div class="intro-label label-sc" id="label-sc">
+      <span class="label-title">Subset Construction</span>
+      <span class="label-desc">Transformation</span>
+    </div>
+
+    <!-- RIGHT: DFA -->
+    <div class="intro-label label-dfa" id="label-dfa">
+      <span class="label-title">Deterministic Finite Automata</span>
+      <span class="label-desc">Exactly one transition<br>per input symbol</span>
+    </div>
+
+  </div>
+
+  <button id="start-btn" onclick="window.location.href='app.html'">START</button>
+
+  <script src="js/intro.js"></script>
+</body>
+</html>
