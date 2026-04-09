@@ -24,15 +24,24 @@ function attachZoomPan(canvas) {
   const id = canvas.id;
   const v  = getView(id);
 
+  // scroll to zoom — centered on canvas center, not mouse
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
-    const delta = e.deltaY > 0 ? 0.9 : 1.1;
-    v.scale = Math.min(Math.max(v.scale * delta, 0.3), 4);
+    const delta  = e.deltaY > 0 ? 0.9 : 1.1;
+    const newScale = Math.min(Math.max(v.scale * delta, 0.3), 4);
+    // adjust offset so zoom centers on canvas center
+    const cx = canvas.width  / 2;
+    const cy = canvas.height / 2;
+    v.ox = cx - (cx - v.ox) * (newScale / v.scale);
+    v.oy = cy - (cy - v.oy) * (newScale / v.scale);
+    v.scale = newScale;
     redrawCanvas(canvas);
   }, { passive: false });
 
+  // drag to pan
   canvas.addEventListener('mousedown', e => {
     v.dragging = true; v.lastX = e.clientX; v.lastY = e.clientY;
+    canvas.style.cursor = 'grabbing';
   });
   canvas.addEventListener('mousemove', e => {
     if (!v.dragging) return;
@@ -41,13 +50,12 @@ function attachZoomPan(canvas) {
     v.lastX = e.clientX; v.lastY = e.clientY;
     redrawCanvas(canvas);
   });
-  canvas.addEventListener('mouseup',    () => { v.dragging = false; });
-  canvas.addEventListener('mouseleave', () => { v.dragging = false; });
+  canvas.addEventListener('mouseup',    () => { v.dragging = false; canvas.style.cursor = 'grab'; });
+  canvas.addEventListener('mouseleave', () => { v.dragging = false; canvas.style.cursor = 'default'; });
+  canvas.style.cursor = 'grab';
 }
 
-// store last draw call per canvas so we can redraw on zoom/pan
 const canvasDrawFn = {};
-
 function redrawCanvas(canvas) {
   if (canvasDrawFn[canvas.id]) canvasDrawFn[canvas.id]();
 }
@@ -57,8 +65,8 @@ function circularLayout(count, W, H) {
   const cx = W / 2;
   const cy = H / 2;
   if (count === 1) return [{ x: cx, y: cy }];
-  // generous radius — zoom/pan handles overflow now
-  const r = Math.min(W, H) * 0.36;
+  // slightly tighter so it fits without zoom needed by default
+  const r = Math.min(W, H) * 0.30;
   const positions = [];
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2 - Math.PI / 2;
@@ -200,39 +208,34 @@ function drawArrow(ctx, x1, y1, x2, y2, label, color, curved) {
 
 /* ── Self loop ── */
 function drawSelfLoop(ctx, x, y, label, color) {
-  const loopR   = 16;
-  const offsetX =  NODE_R * 0.6;
-  const offsetY = -NODE_R * 0.6;
-  const lx = x + offsetX;
-  const ly = y + offsetY - loopR;
+  const loopR = 18;
+  const lx    = x;
+  const ly    = y - NODE_R - loopR;
 
   ctx.strokeStyle = color;
   ctx.lineWidth   = 1.5;
   ctx.shadowBlur  = 5;
   ctx.shadowColor = color;
   ctx.beginPath();
-  ctx.arc(lx, ly, loopR, 0.5, Math.PI * 2 - 0.1);
+  ctx.arc(lx, ly, loopR, 0.3, Math.PI * 2 - 0.3);
   ctx.stroke();
   ctx.shadowBlur = 0;
 
   // arrowhead
   ctx.beginPath();
-  ctx.moveTo(lx - loopR + 3, ly + loopR - 1);
-  ctx.lineTo(lx - loopR - 5, ly + loopR + 5);
-  ctx.lineTo(lx - loopR + 7, ly + loopR + 5);
+  ctx.moveTo(lx + loopR - 1, ly + 4);
+  ctx.lineTo(lx + loopR + 6, ly - 2);
+  ctx.lineTo(lx + loopR - 4, ly - 6);
   ctx.closePath();
   ctx.fillStyle = color;
   ctx.fill();
 
-  // label with bg
-  ctx.font = '13px "Share Tech Mono", monospace';
+  // label
+  ctx.fillStyle    = color;
+  ctx.font         = '11px "Share Tech Mono", monospace';
   ctx.textAlign    = 'center';
   ctx.textBaseline = 'middle';
-  const tw = ctx.measureText(label).width + 8;
-  ctx.fillStyle = 'rgba(0,0,0,0.8)';
-  ctx.fillRect(lx - tw / 2, ly - loopR - 16, tw, 17);
-  ctx.fillStyle = color;
-  ctx.fillText(label, lx, ly - loopR - 8);
+  ctx.fillText(label, lx, ly - loopR - 6);
 }
 
 /* ══════════════════════════════════════════════
@@ -366,8 +369,11 @@ function _drawDFA(canvas, dfaResult) {
   drawZoomHint(ctx, W, H);
 }
 function drawZoomHint(ctx, W, H) {
-  ctx.fillStyle = 'rgba(0,245,255,0.18)';
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,245,255,0.15)';
   ctx.font      = '10px "Share Tech Mono", monospace';
   ctx.textAlign = 'right';
-  ctx.fillText('scroll to zoom  •  drag to pan', W - 10, H - 8);
+  ctx.textBaseline = 'bottom';
+  ctx.fillText('scroll zoom  •  drag pan', W - 10, H - 8);
+  ctx.restore();
 }
